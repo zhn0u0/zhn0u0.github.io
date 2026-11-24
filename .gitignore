@@ -1,0 +1,38 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+*.local
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.nvsproj
+*.sln
+*.sw?
+
+# Temp / working files
+.edge-tmp/
+.edge-tmp2/
+.edge-tmp3/
+.browser.txt
+.buildlog*.txt
+.consolelog.txt
+.cdp-verify.mjs
+.check-glb.mjs
+.verify-progress.mjs
+.hero-shot.png
+.progress-shot.png
+.preview-*.txt
+.remote-cube.glb

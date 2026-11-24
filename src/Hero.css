@@ -1,0 +1,80 @@
+/* Design World hero — converted from the standalone hero.html into a React component */
+.hero {
+  --pad-x: clamp(20px, 6.95vw, 120px);
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  height: 100svh;
+  min-height: 520px;
+  overflow: hidden;
+  background: #000;
+}
+
+.scene-host { position: absolute; inset: 0 }
+#scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: none }
+#scene.dragging { cursor: grabbing }
+
+.hero .ui { position: absolute; inset: 0; pointer-events: none; z-index: 2 }
+.hero .ui a, .hero .ui button { pointer-events: auto }
+.hero .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap }
+
+.hero .nav { position: absolute; top: clamp(24px, 4.7vh, 40px); left: var(--pad-x); right: var(--pad-x); display: flex; align-items: center; justify-content: space-between }
+.hero .logo { display: flex; align-items: center; gap: 8px; color: #fff; text-decoration: none; font-size: 15px; letter-spacing: -0.01em }
+.hero .logo-mark { width: 20px; height: 40px; background: #fff; border-radius: 0 20px 20px 0 }
+.hero .logo b { font-weight: 700 }
+.hero .logo span { font-weight: 400 }
+.hero .nav-links { display: flex; gap: clamp(20px, 4.1vw, 60px); list-style: none; margin: 0; padding: 0 }
+.hero .nav-links a { color: #fff; text-decoration: none; font-size: 15px; font-weight: 500; position: relative }
+.hero .nav-links a::after { content: ''; position: absolute; left: 0; right: 0; bottom: -4px; height: 1px; background: currentColor; transform: scaleX(0); transform-origin: right; transition: transform .35s ease }
+.hero .nav-links a:hover::after { transform: scaleX(1); transform-origin: left }
+
+.hero .arrows { position: absolute; top: 18.9%; left: 76.7%; display: flex; gap: 32px; transform: translate(-19px, -50%) }
+.hero .arrow { width: 38px; height: 38px; border-radius: 50%; border: 2.5px solid #fff; background: transparent; color: #fff; display: grid; place-items: center; cursor: pointer; padding: 0; transition: background .25s, color .25s }
+.hero .arrow svg { width: 18px; height: 18px }
+.hero .arrow:hover { background: #fff; color: #000 }
+
+.hero .dots { position: absolute; right: calc(var(--pad-x) - 7px); top: 49.4%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 33px }
+.hero .dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #fff; background: #fff; cursor: pointer; padding: 0; transition: background .25s }
+.hero .dot.active { background: transparent }
+
+.hero .tagline { position: absolute; left: var(--pad-x); bottom: clamp(40px, 7.5vh, 70px); font-size: clamp(24px, 2.65vw, 44px); line-height: 1.2; font-weight: 300; letter-spacing: -0.01em; margin: 0 }
+.hero .tagline strong { font-weight: 700; display: block }
+
+.hero .cta-row { position: absolute; left: 45.6%; right: var(--pad-x); top: 88.7%; transform: translateY(-50%); display: flex; align-items: center; gap: 18px; height: 72px }
+.hero .cta-note { flex: none; font-size: 14px; font-weight: 400; letter-spacing: .1em; color: rgba(255, 255, 255, .85); user-select: none }
+
+/* 底部时间线：节点 = 幻灯页，句子随页码切换，进度填充随轮换向前滚动 */
+.hero .timeline { position: relative; flex: 1; min-width: 120px; height: 100% }
+.hero .timeline-track { position: absolute; left: 0; right: 0; top: 50%; height: 1.5px; transform: translateY(-50%); background: rgba(255, 255, 255, .25) }
+.hero .timeline-fill { position: absolute; left: 0; top: 50%; height: 1.5px; transform: translateY(-50%); width: 50%; background: rgba(255, 255, 255, .9); transition: width .6s cubic-bezier(.25, .7, .3, 1) }
+.hero .timeline-node { position: absolute; top: 0; bottom: 0; width: 44px; transform: translateX(-50%); background: none; border: 0; padding: 0; margin: 0; cursor: pointer }
+.hero .timeline-word { position: absolute; left: 50%; bottom: calc(50% + 12px); transform: translateX(-50%); font-size: 11px; font-weight: 300; letter-spacing: .12em; color: rgba(255, 255, 255, .45); white-space: nowrap; transition: color .3s }
+.hero .timeline-dot { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 9px; height: 9px; border-radius: 50%; background: rgba(255, 255, 255, .4); transition: background .3s, box-shadow .3s, transform .3s }
+.hero .timeline-node:hover .timeline-dot { background: rgba(255, 255, 255, .8) }
+.hero .timeline-node:focus-visible .timeline-dot { box-shadow: 0 0 0 5px rgba(255, 255, 255, .45) }
+.hero .timeline-node.active .timeline-dot { background: #fff; box-shadow: 0 0 0 5px rgba(255, 255, 255, .16); transform: translate(-50%, -50%) scale(1.2) }
+.hero .timeline-node.active .timeline-word { color: #fff }
+.hero .timeline-caption { position: absolute; left: 0; right: 0; top: calc(50% + 14px); height: 14px; margin: 0 }
+.hero .timeline-caption-item { position: absolute; left: 50%; transform: translateX(-50%); font-size: 12px; font-weight: 300; letter-spacing: .04em; color: rgba(255, 255, 255, .95); white-space: nowrap; opacity: 0; transition: opacity .45s }
+.hero .timeline-caption-item.active { opacity: 1 }
+
+.hero .loader { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 10px; transition: opacity .6s }
+.hero .loader.done { opacity: 0 }
+.hero .loader-label { font-size: 12px; letter-spacing: .2em; text-transform: uppercase; color: rgba(255, 255, 255, .6) }
+.hero .loader-bar { width: clamp(160px, 22vw, 260px); height: 2px; border-radius: 999px; background: rgba(255, 255, 255, .18); overflow: hidden }
+.hero .loader-fill { width: 0%; height: 100%; border-radius: 999px; background: #fff; box-shadow: 0 0 12px rgba(255, 255, 255, .55); transition: width .25s ease-out }
+.hero .loader-percent { font-size: 11px; letter-spacing: .14em; color: rgba(255, 255, 255, .75); font-variant-numeric: tabular-nums }
+
+@media (max-width: 900px), (max-aspect-ratio: 1/1) {
+  .hero .arrows { left: auto; right: var(--pad-x); top: 15%; transform: translateY(-50%); gap: 14px }
+  .hero .tagline { bottom: clamp(150px, 20vh, 220px) }
+  .hero .cta-row { left: var(--pad-x); right: var(--pad-x); top: auto; bottom: 24px; transform: none; gap: 14px }
+}
+@media (max-width: 640px) {
+  .hero .nav-links { gap: 16px }
+  .hero .nav-links a, .hero .logo { font-size: 13px }
+  .hero .dots { gap: 20px; right: 16px }
+  .hero .dot { width: 10px; height: 10px }
+  .hero .cta-row { right: 16px; gap: 12px }
+}
+@media (max-width: 420px) { .hero .nav-links li:nth-child(2) { display: none } }
