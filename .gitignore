@@ -22,6 +22,19 @@ dist-ssr
 *.sln
 *.sw?
 
+# Local dev artifacts
+.edge-tmp*/
+.browser.txt
+.buildlog*.txt
+.consolelog.txt
+.preview-*.txt
+.progress-shot.png
+.hero-shot.png
+.remote-cube.glb
+.cdp-verify.mjs
+.check-glb.mjs
+.verify-progress.mjs
+
 # Temp / working files
 .edge-tmp/
 .edge-tmp2/
