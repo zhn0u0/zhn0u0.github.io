@@ -1,6 +1,9 @@
 /* Design World hero — converted from the standalone hero.html into a React component */
 .hero {
   --pad-x: clamp(20px, 6.95vw, 120px);
+  --tl-bottom: clamp(24px, 5vh, 44px); /* 时间线距底边 */
+  --tl-height: 64px;                  /* 时间线行高 */
+  --seg: min(30vw, 360px);            /* 传送带上相邻节点的间距 */
   position: relative;
   width: 100%;
   height: 100vh;
@@ -37,16 +40,46 @@
 .hero .dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #fff; background: #fff; cursor: pointer; padding: 0; transition: background .25s }
 .hero .dot.active { background: transparent }
 
-.hero .tagline { position: absolute; left: var(--pad-x); bottom: clamp(40px, 7.5vh, 70px); font-size: clamp(24px, 2.65vw, 44px); line-height: 1.2; font-weight: 300; letter-spacing: -0.01em; margin: 0 }
-.hero .tagline strong { font-weight: 700; display: block }
+/* 底部标语：三页停在同一位置，像传送带一样横向轮换——前进时旧句滑向左侧屏外、新句自右侧滑入 */
+.hero .taglines { position: absolute; inset: 0 }
+.hero .tagline-item {
+  position: absolute; left: var(--pad-x); bottom: clamp(150px, 18vh, 190px); margin: 0;
+  font-size: clamp(24px, 2.65vw, 44px); line-height: 1.2; font-weight: 300; letter-spacing: -0.01em;
+  max-width: min(46vw, 620px);
+  opacity: 0; pointer-events: none; transform: translateX(110vw);
+  transition: opacity .5s ease, transform .8s cubic-bezier(.16, 1, .3, 1)
+}
+/* 已看过的页：停在左侧屏外（后退时自左侧滑回） */
+.hero .tagline-item[data-side='passed'] { transform: translateX(-110vw) }
+.hero .tagline-item.active { opacity: 1; transform: translateX(0) }
+.hero .tagline-item strong { font-weight: 700; display: block }
 
-.hero .cta-row { position: absolute; left: 45.6%; right: var(--pad-x); top: 88.7%; transform: translateY(-50%); display: flex; align-items: center; gap: 18px; height: 72px }
-.hero .cta-note { flex: none; font-size: 14px; font-weight: 400; letter-spacing: .1em; color: rgba(255, 255, 255, .85); user-select: none }
+/* 底部标签：作为时间线的说明文字，停在时间线左端上方 */
+.hero .cta-note { position: absolute; left: var(--pad-x); bottom: calc(var(--tl-bottom) + var(--tl-height) + 14px); font-size: 14px; font-weight: 400; letter-spacing: .1em; color: rgba(255, 255, 255, .85); user-select: none }
 
-/* 底部时间线：节点 = 幻灯页，句子随页码切换，进度填充随轮换向前滚动 */
-.hero .timeline { position: relative; flex: 1; min-width: 120px; height: 100% }
-.hero .timeline-track { position: absolute; left: 0; right: 0; top: 50%; height: 1.5px; transform: translateY(-50%); background: rgba(255, 255, 255, .25) }
-.hero .timeline-fill { position: absolute; left: 0; top: 50%; height: 1.5px; transform: translateY(-50%); width: 50%; background: rgba(255, 255, 255, .9); transition: width .6s cubic-bezier(.25, .7, .3, 1) }
+/* 底部时间线（传送带）：节点等距排在一条横贯全屏的长线上，切页时整条线随内容同向平移，
+   当前节点永远锁定屏幕正中；走过的段（第 1 节点 → 当前节点）点亮，亮段右端始终停在中心点上 */
+.hero .timeline { position: absolute; left: 0; right: 0; bottom: var(--tl-bottom); height: var(--tl-height) }
+.hero .timeline-strip {
+  position: absolute; left: 0; right: 0; top: 0; bottom: 0;
+  transform: translateX(calc(50% + var(--seg))); /* 初始整体偏右一格，挂载时随首屏一起向左滑入 */
+  transition: transform .8s cubic-bezier(.16, 1, .3, 1);
+  will-change: transform
+}
+.hero .timeline-track {
+  position: absolute; left: -80vw; width: 195vw; top: 50%; height: 1.5px;
+  transform: translateY(-50%); background: rgba(255, 255, 255, .25)
+}
+/* 刻度纹理：让「整条线在平移」肉眼可见——线随传送带左移时刻度像尺子一样同步左移 */
+.hero .timeline-track::after {
+  content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 9px; transform: translateY(-50%);
+  background: repeating-linear-gradient(to right, rgba(255, 255, 255, .22) 0, rgba(255, 255, 255, .22) 1.5px, transparent 1.5px, transparent 32px)
+}
+.hero .timeline-fill {
+  position: absolute; left: 0; top: 50%; height: 1.5px; transform: translateY(-50%);
+  width: 0; background: rgba(255, 255, 255, .9);
+  transition: width .8s cubic-bezier(.16, 1, .3, 1)
+}
 .hero .timeline-node { position: absolute; top: 0; bottom: 0; width: 44px; transform: translateX(-50%); background: none; border: 0; padding: 0; margin: 0; cursor: pointer }
 .hero .timeline-word { position: absolute; left: 50%; bottom: calc(50% + 12px); transform: translateX(-50%); font-size: 11px; font-weight: 300; letter-spacing: .12em; color: rgba(255, 255, 255, .45); white-space: nowrap; transition: color .3s }
 .hero .timeline-dot { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 9px; height: 9px; border-radius: 50%; background: rgba(255, 255, 255, .4); transition: background .3s, box-shadow .3s, transform .3s }
@@ -67,14 +100,14 @@
 
 @media (max-width: 900px), (max-aspect-ratio: 1/1) {
   .hero .arrows { left: auto; right: var(--pad-x); top: 15%; transform: translateY(-50%); gap: 14px }
-  .hero .tagline { bottom: clamp(150px, 20vh, 220px) }
-  .hero .cta-row { left: var(--pad-x); right: var(--pad-x); top: auto; bottom: 24px; transform: none; gap: 14px }
+  .hero .tagline-item { bottom: clamp(160px, 21vh, 230px); max-width: 88vw }
+  .hero { --tl-bottom: clamp(20px, 4vh, 36px) }
 }
 @media (max-width: 640px) {
   .hero .nav-links { gap: 16px }
   .hero .nav-links a, .hero .logo { font-size: 13px }
   .hero .dots { gap: 20px; right: 16px }
   .hero .dot { width: 10px; height: 10px }
-  .hero .cta-row { right: 16px; gap: 12px }
+  .hero .cta-note { font-size: 12px }
 }
 @media (max-width: 420px) { .hero .nav-links li:nth-child(2) { display: none } }

@@ -1,12 +1,17 @@
 import { useEffect, useState } from 'react'
 import Hero from './Hero'
-import Portfolio from './Portfolio'
+import Learn from './Learn'
+import LearnDetail from './LearnDetail'
 import './App.css'
 
-/* 轻量哈希路由：#/ 或空 -> 首页 Hero；#/portfolio -> 作品集空列表页 */
+/* 轻量哈希路由：#/ 或空 -> 首页 Hero；#/learn（兼容旧 #/portfolio）-> 学习文档列表；
+   #/learn/{id} -> 学习文档详情页（id 对照 learnDocs.js 里写死的详情内容） */
 function currentRoute() {
   const hash = window.location.hash.replace(/^#\/?/, '')
-  return hash === 'portfolio' ? 'portfolio' : 'home'
+  if (hash === 'learn' || hash === 'portfolio') return { page: 'learn' }
+  const m = hash.match(/^learn\/([a-z0-9-]+)$/)
+  if (m) return { page: 'doc', id: m[1] }
+  return { page: 'home' }
 }
 
 function App() {
@@ -21,7 +26,9 @@ function App() {
     return () => window.removeEventListener('hashchange', onHashChange)
   }, [])
 
-  return route === 'portfolio' ? <Portfolio /> : <Hero />
+  if (route.page === 'learn') return <Learn />
+  if (route.page === 'doc') return <LearnDetail key={route.id} id={route.id} />
+  return <Hero />
 }
 
 export default App

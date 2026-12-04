@@ -10,12 +10,39 @@ const MODEL_URLS = [
   '/assets/hero-cube.glb',
 ]
 
-/* 底部时间线：节点与幻灯页一一对应（与背景巨字同主题），每个节点一句话 */
-const TIMELINE = [
-  { word: '慢慢', text: '2022 · 入行前端，慢慢出发' },
-  { word: '向前', text: '一路向前，吃透工程与交互' },
-  { word: '生长', text: '拥抱AI, 纵向发展' }
+/* 三页轮播：背景巨字、标语与时间线共用一套「前端 → 后端 → 全栈」的叙事 */
+const SLIDES = [
+  {
+    word: '前端',
+    bg: ['像素', '交互', '工程'],
+    tagline: ['我是小虫，从前端出发', '00 后 · 2022 年入行'],
+    text: '2022 · 入行前端，打磨界面与交互'
+  },
+  {
+    word: '后端',
+    bg: ['接口', '数据', '服务'],
+    tagline: ['向下生长，深潜后端', 'Java · Spring · MySQL · Redis'],
+    text: '2026 · 深入 Java 后端，吃透服务与数据'
+  },
+  {
+    word: '全栈',
+    bg: ['贯通', '闭环', '生长'],
+    tagline: ['前后端贯通，一个人闭环交付', '从需求到上线，全链路自己完成'],
+    text: '向前生长 · 打通前后端，独立交付完整产品'
+  }
 ]
+
+const HEADLINE_FADE_S = 0.8 /* 与标语 / 时间线的 .8s 过渡同步 */
+
+/* 巨字横向滑动方向（UV 位移）：前进 = 新字自屏幕右侧滑入、旧字向左滑出；后退相反。与整页从右至左的横移一致 */
+const HEADLINE_DIR = {
+  fwd: { in: [-1, 0], out: [1, 0] },
+  back: { in: [1, 0], out: [-1, 0] }
+}
+const HEADLINE_SLIDE_UV = 0.5
+
+/* 背景巨字垂直中心（占屏高比例）：drawHeadline 与 layoutCube 共用，保证模型中心对齐文字中心 */
+const TEXT_CY = (m) => (m ? 0.45 : 0.468)
 
 function Hero() {
   const hostRef = useRef(null)
@@ -23,6 +50,7 @@ function Hero() {
   const nextRef = useRef(null)
   const dotsRef = useRef(null)
   const timelineRef = useRef(null)
+  const taglinesRef = useRef(null)
   const loaderRef = useRef(null)
   const loaderLabelRef = useRef(null)
   const loaderFillRef = useRef(null)
@@ -76,46 +104,88 @@ function Hero() {
     pivot.add(spinner)
     scene.add(pivot)
 
-    /* Background headline: 2D canvas -> CanvasTexture */
-    const textCanvas = document.createElement('canvas')
-    const tctx = textCanvas.getContext('2d')
-    const headlineTex = new THREE.CanvasTexture(textCanvas)
-    headlineTex.colorSpace = THREE.SRGBColorSpace
-    headlineTex.minFilter = THREE.LinearFilter
-    headlineTex.magFilter = THREE.LinearFilter
-    headlineTex.generateMipmaps = false
+    /* 背景巨字：A/B 双纹理 + uMix 混色，实现换页时的渐隐渐现 */
+    const textCanvasA = document.createElement('canvas')
+    const textCanvasB = document.createElement('canvas')
+    const tctxA = textCanvasA.getContext('2d')
+    const tctxB = textCanvasB.getContext('2d')
+    const headlineTexA = new THREE.CanvasTexture(textCanvasA)
+    const headlineTexB = new THREE.CanvasTexture(textCanvasB)
+    for (const tex of [headlineTexA, headlineTexB]) {
+      tex.colorSpace = THREE.SRGBColorSpace
+      tex.minFilter = THREE.LinearFilter
+      tex.magFilter = THREE.LinearFilter
+      tex.generateMipmaps = false
+    }
+    let headlineCurrent = SLIDES[0].bg
+    let headlineFadeTarget = null
+    let headlineFade = -1 /* -1 = 空闲；0..1 = 渐变进度 */
+    let headlineDir = HEADLINE_DIR.fwd
 
-    function drawHeadline() {
+    function drawHeadline(ctx, canvas, tex, lines) {
       const dpr = DPR()
-      textCanvas.width = Math.max(1, Math.round(W * dpr))
-      textCanvas.height = Math.max(1, Math.round(H * dpr))
-      tctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-      tctx.fillStyle = '#000'
-      tctx.fillRect(0, 0, W, H)
-      const lines = ['慢慢', '向前', '生长']
+      canvas.width = Math.max(1, Math.round(W * dpr))
+      canvas.height = Math.max(1, Math.round(H * dpr))
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+      ctx.fillStyle = '#000'
+      ctx.fillRect(0, 0, W, H)
       let fs = Math.min(H * 0.21, W * (mobile ? 0.21 : 0.118))
-      tctx.font = '800 ' + fs + 'px Poppins, sans-serif'
+      ctx.font = '800 ' + fs + 'px Poppins, sans-serif'
       let widest = 0
-      for (const line of lines) widest = Math.max(widest, tctx.measureText(line).width)
+      for (const line of lines) widest = Math.max(widest, ctx.measureText(line).width)
       const maxW = W * (mobile ? 0.9 : 0.5)
       if (widest > maxW && widest > 0) fs = fs * (maxW / widest)
-      tctx.font = '800 ' + fs + 'px Poppins, sans-serif'
+      ctx.font = '800 ' + fs + 'px Poppins, sans-serif'
       const cx = W * (mobile ? 0.5 : 0.505)
-      const cy = H * (mobile ? 0.45 : 0.468)
+      const cy = H * TEXT_CY(mobile)
       const gap = fs * 1.07
       const cap = fs * 0.7
-      tctx.fillStyle = '#e9e9e9'
-      tctx.textAlign = 'center'
-      tctx.textBaseline = 'alphabetic'
+      const mid = (lines.length - 1) / 2
+      ctx.fillStyle = '#e9e9e9'
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'alphabetic'
       for (let i = 0; i < lines.length; i++) {
-        tctx.fillText(lines[i], cx, cy + cap / 2 + (i - 1) * gap)
+        ctx.fillText(lines[i], cx, cy + cap / 2 + (i - mid) * gap)
       }
-      headlineTex.needsUpdate = true
+      tex.needsUpdate = true
+    }
+
+    function redrawHeadlines() {
+      drawHeadline(tctxA, textCanvasA, headlineTexA, headlineCurrent)
+      drawHeadline(tctxB, textCanvasB, headlineTexB, headlineFadeTarget || headlineCurrent)
+    }
+
+    /* 落定当前巨字：目标字写回 A 通道，混色与位移复位 */
+    function commitHeadline() {
+      if (headlineFadeTarget) headlineCurrent = headlineFadeTarget
+      headlineFadeTarget = null
+      headlineFade = -1
+      bgMat.uniforms.uMix.value = 0
+      bgMat.uniforms.uShiftA.value.set(0, 0)
+      bgMat.uniforms.uShiftB.value.set(0, 0)
+      drawHeadline(tctxA, textCanvasA, headlineTexA, headlineCurrent)
+    }
+
+    /* 开始一次巨字过渡：目标字先画进 B 通道，dir 决定横向滑动方向（前进自右入 / 后退自左入） */
+    function startHeadlineFade(lines, dir) {
+      if (lines === headlineFadeTarget) return
+      if (headlineFade >= 0) commitHeadline() /* 上一场未完：先落定再开新场 */
+      if (lines === headlineCurrent) return
+      headlineFadeTarget = lines
+      headlineDir = dir < 0 ? HEADLINE_DIR.back : HEADLINE_DIR.fwd
+      drawHeadline(tctxB, textCanvasB, headlineTexB, lines)
+      headlineFade = 0
     }
 
     /* Fullscreen background quad */
     const bgMat = new THREE.ShaderMaterial({
-      uniforms: { uTex: { value: headlineTex } },
+      uniforms: {
+        uTex: { value: headlineTexA },
+        uTex2: { value: headlineTexB },
+        uMix: { value: 0 },
+        uShiftA: { value: new THREE.Vector2(0, 0) },
+        uShiftB: { value: new THREE.Vector2(0, 0) }
+      },
       vertexShader: `
         varying vec2 vUv;
         void main() {
@@ -124,9 +194,15 @@ function Hero() {
         }`,
       fragmentShader: `
         uniform sampler2D uTex;
+        uniform sampler2D uTex2;
+        uniform float uMix;
+        uniform vec2 uShiftA;
+        uniform vec2 uShiftB;
         varying vec2 vUv;
         void main() {
-          gl_FragColor = texture2D(uTex, vUv);
+          vec3 a = texture2D(uTex, vUv + uShiftA).rgb;
+          vec3 b = texture2D(uTex2, vUv + uShiftB).rgb;
+          gl_FragColor = vec4(mix(a, b, uMix), 1.0);
           #include <colorspace_fragment>
         }`,
       depthTest: false,
@@ -273,9 +349,9 @@ void main() {
       const px = Math.min(H * 0.44, W * (mobile ? 0.8 : 0.34))
       const s = (px / H) * visH / bs.radius
       pivot.scale.setScalar(s)
-      /* horizontally centred on all viewports; slightly below the middle "New" line */
+      /* 水平居中；垂直方向把模型中心抬到背景巨字的中心（两者共用 TEXT_CY） */
       const cx = 0
-      const cy = mobile ? 0.08 : -0.05 * visH
+      const cy = (0.5 - TEXT_CY(mobile)) * visH
       pivot.position.set(cx - bs.center.x * s, cy - bs.center.y * s, 0)
     }
 
@@ -410,7 +486,7 @@ void main() {
       mobile = W < 768 || W / H < 1
       camera.aspect = W / H
       camera.updateProjectionMatrix()
-      drawHeadline()
+      redrawHeadlines()
       renderer.setPixelRatio(DPR())
       renderer.setSize(W, H)
       const dpr = DPR()
@@ -421,19 +497,16 @@ void main() {
       layoutCube()
     }
 
-    /* Interaction: drag with inertia + idle drift + arrow-triggered quarter spins */
+    /* Interaction: drag with inertia + idle drift（换页时模型绕 Y 轴缓转半圈，见 spinOnSlide） */
     let targetRotX = spinner.rotation.x
     let targetRotY = spinner.rotation.y
     let targetRotZ = spinner.rotation.z
     let idle = 0
     let spinning = false
-
-    function startSpin(dir) {
-      targetRotY = spinner.rotation.y + dir * Math.PI / 2
-      targetRotZ = spinner.rotation.z - dir * Math.PI / 2 * 0.1
-      targetRotX = spinner.rotation.x + dir * 0.04
-      idle = 0
-    }
+    let spin = null /* 换页自转动画状态：{ from, total, t, dur } */
+    const SPIN_S = 1.1        /* 自转时长（秒） */
+    const SPIN_TURN = Math.PI /* 自转幅度：半圈，慢起慢收不突兀 */
+    function spinEase(p) { return p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2 }
 
     const prevAngle = { x: 0, y: 0 }
     function onPointerDown(e) {
@@ -442,6 +515,7 @@ void main() {
       prevAngle.x = e.clientX
       prevAngle.y = e.clientY
       spinning = false
+      spin = null /* 拖拽打断自转，直接接管模型 */
       idle = 0
     }
     function onPointerMove(e) {
@@ -460,46 +534,71 @@ void main() {
       spinning = true
     }
 
+    /* 换页自转：随翻页方向绕 Y 轴缓转（easeInOut 慢起慢收），渲染循环按时间逐帧推进；
+       自转进行中忽略新触发——连点箭头/节点只转一次，不再叠加多圈 */
+    function spinOnSlide(dir) {
+      if (spin) return /* 上一次自转未结束：忽略新触发，页面照常切换 */
+      spin = { from: targetRotY, total: SPIN_TURN * dir, t: 0, dur: SPIN_S }
+      spinning = true /* 自转期间挂起闲置漂移 */
+      idle = 0
+    }
+
     canvas.addEventListener('pointerdown', onPointerDown)
     canvas.addEventListener('pointermove', onPointerMove)
     canvas.addEventListener('pointerup', onPointerUp)
     canvas.addEventListener('pointercancel', onPointerUp)
     window.addEventListener('resize', onResize)
 
-    /* 幻灯片分页：3 个圆点对应立方体 90° 一档的朝向，箭头、圆点与底部时间线共用同一套轮换 */
+    /* 幻灯片分页：3 个圆点对应 3 页内容，箭头、圆点与底部时间线共用同一套轮换 */
     const dotsWrap = dotsRef.current
     const dots = dotsWrap ? Array.from(dotsWrap.querySelectorAll('.dot')) : []
     let slideIndex = dots.findIndex((d) => d.classList.contains('active'))
     if (slideIndex < 0) slideIndex = 0
 
-    /* 底部时间线：节点高亮、句子与进度填充都跟随页码轮换 */
+    /* 底部时间线与标语：整条时间线像传送带一样平移，当前节点锁在屏幕正中，标语同向横滑 */
     const timelineWrap = timelineRef.current
     const timelineNodes = timelineWrap ? Array.from(timelineWrap.querySelectorAll('.timeline-node')) : []
     const timelineCaptions = timelineWrap ? Array.from(timelineWrap.querySelectorAll('.timeline-caption-item')) : []
+    const timelineStrip = timelineWrap ? timelineWrap.querySelector('.timeline-strip') : null
     const timelineFill = timelineWrap ? timelineWrap.querySelector('.timeline-fill') : null
+    const taglinesWrap = taglinesRef.current
+    const taglineItems = taglinesWrap ? Array.from(taglinesWrap.querySelectorAll('.tagline-item')) : []
 
-    function syncTimeline() {
+    function syncTimeline(dir) {
       timelineNodes.forEach((node, i) => node.classList.toggle('active', i === slideIndex))
       timelineCaptions.forEach((cap, i) => cap.classList.toggle('active', i === slideIndex))
-      if (timelineFill) {
-        const ratio = timelineNodes.length > 1 ? slideIndex / (timelineNodes.length - 1) : 1
-        timelineFill.style.width = (ratio * 100) + '%'
+      taglineItems.forEach((item, i) => {
+        item.classList.toggle('active', i === slideIndex)
+        /* 已看过的句子停在左侧屏外、待看的停在右侧屏外，激活句滑入正中 */
+        if (i === slideIndex) item.removeAttribute('data-side')
+        else item.setAttribute('data-side', i < slideIndex ? 'passed' : 'next')
+        item.setAttribute('aria-hidden', i === slideIndex ? 'false' : 'true')
+      })
+      if (timelineStrip) {
+        /* 平移整条线：把第 slideIndex 个节点送到屏幕正中（50% = 行宽一半，--seg = 节点间距） */
+        timelineStrip.style.transform = 'translateX(calc(50% - ' + slideIndex + ' * var(--seg)))'
       }
+      if (timelineFill) {
+        /* 走过的段点亮：从第 1 个节点到当前节点，亮段右端随节点一起停在屏幕正中 */
+        timelineFill.style.width = 'calc(' + slideIndex + ' * var(--seg))'
+      }
+      startHeadlineFade(SLIDES[slideIndex].bg, dir)
     }
 
     function setActiveDot(index) {
       if (!dots.length) return
-      slideIndex = ((index % dots.length) + dots.length) % dots.length
+      const wrapped = ((index % dots.length) + dots.length) % dots.length
+      const dir = wrapped === slideIndex ? 0 : wrapped > slideIndex ? 1 : -1
+      if (dir) spinOnSlide(dir) /* 箭头 / 圆点 / 时间线节点翻页时，模型随方向自转一圈 */
+      slideIndex = wrapped
       dots.forEach((d, i) => d.classList.toggle('active', i === slideIndex))
-      syncTimeline()
+      syncTimeline(dir)
     }
 
-    /* 跳到第 index 页：相对当前朝向旋转 (目标页 - 当前页) × 90°，与箭头的缓动旋转一致 */
+    /* 跳到第 index 页：模型始终居中不动，标语 / 时间线 / 巨字一起横向传送（前进从右至左） */
     function goToSlide(index) {
       if (!dots.length) return
       const wrapped = ((index % dots.length) + dots.length) % dots.length
-      const delta = wrapped - slideIndex
-      if (delta) startSpin(delta)
       setActiveDot(wrapped)
     }
 
@@ -526,7 +625,7 @@ void main() {
       if (index >= 0) goToSlide(index)
     }
     if (timelineWrap) timelineWrap.addEventListener('click', onTimelineClick)
-    syncTimeline() /* 初始状态与默认激活的圆点对齐 */
+    syncTimeline(1) /* 初始与默认激活圆点对齐：整条时间线自右侧滑入，第 1 个节点停在屏幕正中 */
 
     /* Render loop: 1) bg+scene -> rtBack  2) back faces -> rtFront  3) front faces to screen */
     let rafId = 0
@@ -538,12 +637,37 @@ void main() {
       idle += dt
       if (idle > 3 && !spinning) targetRotY += dt * 0.08
 
+      /* 换页自转：按 easeInOut 逐帧推进目标角（慢起慢收），结束后交还给闲置漂移 */
+      if (spin) {
+        spin.t = Math.min(spin.dur, spin.t + dt)
+        targetRotY = spin.from + spin.total * spinEase(spin.t / spin.dur)
+        if (spin.t >= spin.dur) spin = null
+      }
+
       const lerp = 1 - Math.pow(0.001, dt)
       spinner.rotation.x += (targetRotX - spinner.rotation.x) * lerp
       spinner.rotation.y += (targetRotY - spinner.rotation.y) * lerp
       spinner.rotation.z += (targetRotZ - spinner.rotation.z) * lerp
 
       if (spinning && Math.abs(targetRotY - spinner.rotation.y) < 0.001) spinning = false
+
+      /* 背景巨字过渡：推进混色 + 横向位移，结束时把目标字落定到 A 通道 */
+      if (headlineFade >= 0) {
+        headlineFade = Math.min(1, headlineFade + dt / HEADLINE_FADE_S)
+        const t = headlineFade
+        const eased = t * t * (3 - 2 * t) /* smoothstep，与整页横移联动 */
+        bgMat.uniforms.uMix.value = eased
+        /* 旧字向 out 方向滑出、新字自 in 方向滑入（位移与混色同进度，与标语/时间线同向） */
+        bgMat.uniforms.uShiftA.value.set(
+          headlineDir.out[0] * HEADLINE_SLIDE_UV * eased,
+          headlineDir.out[1] * HEADLINE_SLIDE_UV * eased
+        )
+        bgMat.uniforms.uShiftB.value.set(
+          headlineDir.in[0] * HEADLINE_SLIDE_UV * (1 - eased),
+          headlineDir.in[1] * HEADLINE_SLIDE_UV * (1 - eased)
+        )
+        if (headlineFade >= 1) commitHeadline()
+      }
 
       /* Pass 1: rtBack = background only (what the back faces refract) */
       renderer.setRenderTarget(rtBack)
@@ -586,7 +710,7 @@ void main() {
     function onFontsLoaded() {
       if (fontsDone || disposed) return
       fontsDone = true
-      drawHeadline()
+      redrawHeadlines()
     }
     if (fontsSupported) {
       document.fonts.load('800 100px Poppins').then(onFontsLoaded, onFontsLoaded)
@@ -616,7 +740,8 @@ void main() {
         bgMat.dispose()
         backMat.dispose()
         frontMat.dispose()
-        headlineTex.dispose()
+        headlineTexA.dispose()
+        headlineTexB.dispose()
         bgMesh.geometry.dispose()
         if (cubeMesh) cubeMesh.geometry.dispose()
       } catch (err) {
@@ -630,12 +755,12 @@ void main() {
     <section className="hero" id="hero">
       <div className="scene-host" ref={hostRef} />
       <div className="ui">
-        <h1 className="sr-only">小虫的个人主页 · 前端向全栈学习者</h1>
+        <h1 className="sr-only">小虫的个人主页 · 前端向全栈的学习与生长</h1>
         <header className="nav">
           <a href="#/" className="logo"><i className="logo-mark" /><b>小</b><span>虫</span></a>
           <ul className="nav-links">
             <li><a href="#/">首页</a></li>
-            <li><a href="#/portfolio">作品集</a></li>
+            <li><a href="#/learn">学习文档</a></li>
             <li><a href="#">联系我</a></li>
           </ul>
         </header>
@@ -648,34 +773,44 @@ void main() {
           </button>
         </div>
         <nav className="dots" ref={dotsRef} aria-label="幻灯片">
-          <button className="dot" type="button" aria-label="第 1 页" />
-          <button className="dot active" type="button" aria-label="第 2 页" />
+          <button className="dot active" type="button" aria-label="第 1 页" />
+          <button className="dot" type="button" aria-label="第 2 页" />
           <button className="dot" type="button" aria-label="第 3 页" />
         </nav>
-        <p className="tagline">我是小虫，前端向全栈学习者<br /><strong>00 后 · 2022 年入行。</strong></p>
-        <div className="cta-row">
-          <span className="cta-note">个人学习记录</span>
-          <div className="timeline" ref={timelineRef} aria-label="学习记录时间线">
+        <div className="taglines" ref={taglinesRef} aria-live="polite">
+          {SLIDES.map((slide, i) => (
+            <p
+              key={slide.word}
+              className="tagline-item"
+              aria-hidden="true"
+            >
+              {slide.tagline[0]}<br /><strong>{slide.tagline[1]}</strong>
+            </p>
+          ))}
+        </div>
+        <span className="cta-note">个人学习记录</span>
+        <div className="timeline" ref={timelineRef} aria-label="学习记录时间线">
+          <div className="timeline-strip">
             <span className="timeline-track" aria-hidden="true" />
             <span className="timeline-fill" aria-hidden="true" />
-            {TIMELINE.map((item, i) => (
+            {SLIDES.map((item, i) => (
               <button
                 key={item.word}
                 className="timeline-node"
                 type="button"
-                style={{ left: (i / (TIMELINE.length - 1)) * 100 + '%' }}
+                style={{ left: 'calc(' + i + ' * var(--seg))' }}
                 aria-label={'第 ' + (i + 1) + ' 页 · ' + item.word + '：' + item.text}
               >
                 <span className="timeline-word" aria-hidden="true">{item.word}</span>
                 <i className="timeline-dot" aria-hidden="true" />
               </button>
             ))}
-            <p className="timeline-caption">
-              {TIMELINE.map((item) => (
-                <span key={item.word} className="timeline-caption-item">{item.text}</span>
-              ))}
-            </p>
           </div>
+          <p className="timeline-caption">
+            {SLIDES.map((item) => (
+              <span key={item.word} className="timeline-caption-item">{item.text}</span>
+            ))}
+          </p>
         </div>
         <div
           className="loader"
