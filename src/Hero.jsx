@@ -21,7 +21,7 @@ const SLIDES = [
   {
     word: '后端',
     bg: ['接口', '数据', '服务'],
-    tagline: ['向下生长，深潜后端', 'Java · Spring · MySQL · Redis'],
+    tagline: ['向下生长，深潜后端', 'Java · 框架 · 中间件 '],
     text: '2026 · 深入 Java 后端，吃透服务与数据'
   },
   {
