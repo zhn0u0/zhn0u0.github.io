@@ -343,7 +343,6 @@ void main() {
     function layoutCube() {
       const fovRad = camera.fov * Math.PI / 180
       const visH = 2 * Math.tan(fovRad / 2) * camera.position.z
-      const visW = visH * camera.aspect
       const bs = (cubeMesh && cubeMesh.geometry.boundingSphere) || { radius: 1, center: new THREE.Vector3() }
       /* desired cube diameter in screen pixels */
       const px = Math.min(H * 0.44, W * (mobile ? 0.8 : 0.34))
@@ -760,7 +759,7 @@ void main() {
           <a href="#/" className="logo"><i className="logo-mark" /><b>小</b><span>虫</span></a>
           <ul className="nav-links">
             <li><a href="#/">首页</a></li>
-            <li><a href="#/learn">学习文档</a></li>
+            <li><a href="#/learn">个人文档</a></li>
             <li><a href="#">联系我</a></li>
           </ul>
         </header>
@@ -778,7 +777,7 @@ void main() {
           <button className="dot" type="button" aria-label="第 3 页" />
         </nav>
         <div className="taglines" ref={taglinesRef} aria-live="polite">
-          {SLIDES.map((slide, i) => (
+          {SLIDES.map((slide) => (
             <p
               key={slide.word}
               className="tagline-item"

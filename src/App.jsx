@@ -4,8 +4,8 @@ import Learn from './Learn'
 import LearnDetail from './LearnDetail'
 import './App.css'
 
-/* 轻量哈希路由：#/ 或空 -> 首页 Hero；#/learn（兼容旧 #/portfolio）-> 学习文档列表；
-   #/learn/{id} -> 学习文档详情页（id 对照 learnDocs.js 里写死的详情内容） */
+/* 轻量哈希路由：#/ 或空 -> 首页 Hero；#/learn（兼容旧 #/portfolio）-> 个人文档列表（大屏全栈踩坑修复）；
+   #/learn/{id} -> 问题详情页（id 对照 learnDocs.js 里写死的详情内容） */
 function currentRoute() {
   const hash = window.location.hash.replace(/^#\/?/, '')
   if (hash === 'learn' || hash === 'portfolio') return { page: 'learn' }

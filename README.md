@@ -4,6 +4,9 @@
 纯黑落地页 + 可拖拽旋转的 3D 玻璃立方体，巨大标题透过玻璃产生折射与六通道色散。
 Hero 已组件化（`src/Hero.jsx`），Three.js 等依赖全部来自 npm 本地安装，**不依赖任何 CDN**。
 
+个人文档板块（`#/learn`）收录《大屏全栈踩坑修复》：大屏可视化全栈开发中真实会踩的
+17 个问题，每条按「问题现象 → 原因 → 修复方案」展开，附可直接落地的示例代码。
+
 ## 快速开始
 
 ```bash
@@ -25,6 +28,8 @@ npm run lint
 | 路径 | 说明 |
 | ---- | ---- |
 | `/` | 全屏「Design World」Hero（React 组件实时渲染，含品牌导航）+ 博客正文（概览 / 玻璃折射 / 交互 / 响应式等章节） |
+| `#/learn` | 个人文档列表：《大屏全栈踩坑修复》，所有问题不分分类、单个列表平铺展示 |
+| `#/learn/{id}` | 问题详情页：问题现象 / 原因 / 修复方案 + 示例代码 |
 
 ## Hero 实现要点
 
@@ -49,8 +54,12 @@ npm run lint
     ├── main.jsx                # 应用入口
     ├── Hero.jsx                # Design World Hero 组件（WebGL 全部逻辑）
     ├── Hero.css                # Hero 样式（.hero 作用域）
-    ├── App.jsx                 # 博客页面（顶部 Hero + 文章）
+    ├── App.jsx                 # 哈希路由：首页 / 个人文档列表 / 问题详情
     ├── App.css                 # 博客样式
+    ├── Learn.jsx               # 个人文档列表页（大屏全栈踩坑修复）
+    ├── LearnDetail.jsx         # 问题详情页（现象 / 原因 / 修复方案）
+    ├── Learn.css               # 个人文档列表与详情样式（.learn 作用域）
+    ├── learnDocs.js            # 问题数据对照表（DOC_LIST + DOC_DETAILS，写死）
     └── index.css               # 全局样式
 ```
 
